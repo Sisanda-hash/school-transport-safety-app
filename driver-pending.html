@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pending Verification - Driver</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .pending-box {
+            max-width: 500px;
+            margin: 100px auto;
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+        }
+        .pending-icon {
+            font-size: 80px;
+            color: #ff9800;
+            margin-bottom: 20px;
+        }
+        .status-badge {
+            display: inline-block;
+            background: #fff3e0;
+            color: #e65100;
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin: 20px 0;
+            border: 2px solid #ff9800;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    Driver Dashboard
+    <button class="logout" onclick="logout()">Logout</button>
+</header>
+
+<div class="pending-box">
+    <div class="pending-icon">⏳</div>
+    <h1 style="color:#0a3d91;">Verification Pending</h1>
+    <div class="status-badge">🕐 Awaiting Admin Approval</div>
+    <p style="color:#666; margin:20px 0;">Your documents have been submitted successfully and are under review.</p>
+    <p style="color:#666;">You will be notified once your account is verified.</p>
+    <p style="color:#999; font-size:14px; margin-top:30px;">This usually takes 1-2 business days.</p>
+    
+    <button onclick="location.reload()" style="margin-top:30px; background:#1b5edb;">Check Status</button>
+</div>
+
+<script src="app.js"></script>
+<script>
+    let currentUser = localStorage.getItem("currentUser");
+    if (currentUser) {
+        let user = JSON.parse(localStorage.getItem(currentUser));
+        if (user.verified) {
+            window.location = "driver.html";
+        } else if (user.documentStatus === 'pending_upload') {
+            window.location = "driver-upload.html";
+        }
+    }
+</script>
+</body>
+</html>

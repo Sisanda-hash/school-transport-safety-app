@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pending Verifications - Admin</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    Driver Verification
+    <button class="logout" onclick="logout()">Logout</button>
+</header>
+
+<nav>
+    <a href="admin.html">← Back to Dashboard</a>
+    <a href="features/monitoring.html">Vehicle Monitoring</a>
+    <a href="features/compliance.html">Compliance Alerts</a>
+    <a href="features/reports.html">Reports</a>
+    <a href="index.html">Home</a>
+</nav>
+
+<div class="container">
+    <h2 style="color:#0a3d91; margin-bottom:10px;">Pending Driver Verifications</h2>
+    <p style="color:#666; margin-bottom:20px;">Review uploaded documents and approve or decline driver applications</p>
+    
+    <div id="pendingList">
+        <div class="card" style="text-align:center; color:#666; padding:50px;">
+            <h3>Loading...</h3>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    checkAdminAccess();
+</script>
+
+</body>
+</html>

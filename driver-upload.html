@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Upload Documents - Driver</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .upload-box {
+            max-width: 500px;
+            margin: 50px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+        }
+        .upload-group {
+            margin-bottom: 20px;
+        }
+        .upload-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #0a3d91;
+        }
+        .upload-group input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #1b5edb;
+            border-radius: 5px;
+            cursor: pointer;
+            background: #f4f7fb;
+        }
+        .required {
+            color: red;
+        }
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #0a3d91;
+            color: #0a3d91;
+        }
+        .upload-btn {
+            width: 100%;
+            padding: 15px;
+            background: #0a3d91;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .upload-btn:hover {
+            background: #1b5edb;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    Driver Registration - Document Upload
+    <button class="logout" onclick="logout()">Logout</button>
+</header>
+
+<div class="upload-box">
+    <h2 style="color:#0a3d91; margin-bottom:10px;">Upload Required Documents</h2>
+    
+    <div class="info-box">
+        <strong>Complete your registration by uploading the following documents.</strong><br>
+        Your account will be reviewed by an admin before you can access the app.
+    </div>
+
+    <div class="upload-group">
+        <label>Driver's License <span class="required">*</span></label>
+        <input type="file" id="license" accept=".pdf,.jpg,.jpeg,.png">
+    </div>
+
+    <div class="upload-group">
+        <label>Vehicle Permit <span class="required">*</span></label>
+        <input type="file" id="permit" accept=".pdf,.jpg,.jpeg,.png">
+    </div>
+
+    <div class="upload-group">
+        <label>Vehicle Insurance <span class="required">*</span></label>
+        <input type="file" id="insurance" accept=".pdf,.jpg,.jpeg,.png">
+    </div>
+
+    <div class="upload-group">
+        <label>ID Document <span class="required">*</span></label>
+        <input type="file" id="idDoc" accept=".pdf,.jpg,.jpeg,.png">
+    </div>
+
+    <button class="upload-btn" onclick="uploadDocuments()">Submit Documents</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

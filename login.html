@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Login</title>
+<link rel="stylesheet" href="style.css">
+<style>
+    .demo-box {
+        background: #f4f7fb;
+        padding: 15px;
+        border-radius: 5px;
+        margin-top: 20px;
+        border: 1px solid #ddd;
+    }
+    .demo-box h4 {
+        margin: 0 0 10px 0;
+        color: #0a3d91;
+    }
+    .demo-box ul {
+        margin: 0;
+        padding-left: 20px;
+        color: #666;
+        font-size: 14px;
+    }
+    .demo-box li {
+        margin: 5px 0;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="login-box">
+
+<h2>Login</h2>
+
+<input type="text" id="username" placeholder="Username">
+<input type="password" id="password" placeholder="Password">
+
+<button onclick="login()">Login</button>
+
+<p>Don't have an account?</p>
+<a href="signup.html">Create Account</a>
+
+<div class="demo-box">
+    <h4>Demo Accounts:</h4>
+    <ul>
+        <li><strong>admin</strong> / 1234</li>
+        <li><strong>teacher</strong> / 1234</li>
+        <li><strong>driver</strong> / 1234 (Pre-verified)</li>
+        <li><strong>parent</strong> / 1234</li>
+    </ul>
+</div>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+    // Create demo accounts if they don't exist
+    function createDemoAccounts() {
+        const demoAccounts = [
+            { username: "admin", password: "1234", role: "admin", verified: true, documentStatus: "approved" },
+            { username: "teacher", password: "1234", role: "teacher", verified: true, documentStatus: "approved" },
+            { username: "driver", password: "1234", role: "driver", verified: true, documentStatus: "approved" },
+            { username: "parent", password: "1234", role: "parent", verified: true, documentStatus: "approved" }
+        ];
+        
+        demoAccounts.forEach(acc => {
+            if (!localStorage.getItem(acc.username)) {
+                localStorage.setItem(acc.username, JSON.stringify(acc));
+            }
+        });
+    }
+    
+    // Run on page load
+    createDemoAccounts();
+</script>
+
+</body>
+</html>

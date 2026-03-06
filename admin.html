@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    Admin Dashboard
+    <button class="logout" onclick="logout()">Logout</button>
+</header>
+
+<nav>
+    <a href="features/monitoring.html">Vehicle Monitoring</a>
+    <a href="features/alerts.html" style="background:#f44336; color:white; padding:5px 15px; border-radius:3px;">🚨 Emergency Alerts</a>
+    <a href="features/reports.html">Reports</a>
+    <a href="admin-verification.html" style="background:#ff9800; color:white; padding:5px 15px; border-radius:3px;">⚠️ Pending Verifications</a>
+    <a href="index.html">Home</a>
+</nav>
+
+<div class="container">
+
+    <div class="card" style="border-left:5px solid #4CAF50;">
+        <h3 style="color:#4CAF50;">🚗 Active Trips</h3>
+        <div id="activeTripsList">
+            <p style="color:#666;">Loading active trips...</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>System Overview</h3>
+        <p>Monitor all scholar transport vehicles in KZN.</p>
+    </div>
+
+    <div class="card">
+        <h3>Compliance Alerts</h3>
+        <p>Vehicles with expired permits will appear here.</p>
+    </div>
+
+    <div class="card" style="border-left:5px solid #ff9800;">
+        <h3 style="color:#ff9800;">Driver Verifications</h3>
+        <p>New drivers are waiting for document verification.</p>
+        <a href="admin-verification.html" style="color:#0a3d91; font-weight:bold; text-decoration:none;">Review Pending Drivers →</a>
+    </div>
+    <div class="card" id="emergencyCard" style="display:none; background:#ffebee; border-left:5px solid #f44336; animation:pulse 2s infinite;">
+    <h3 style="color:#c62828; margin-top:0;">🚨 ACTIVE EMERGENCY</h3>
+    <div id="emergencyInfo">
+        <p>Loading...</p>
+    </div>
+    <button onclick="window.location.href='features/alerts.html'" style="background:#f44336; margin-top:10px;">
+        View Details & Location
+    </button>
+</div>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+    checkAdminAccess();
+</script>
+<script>
+// Store currently displayed trips to detect changes
+let displayedTrips = new Set();
+let refreshInterval = null;
+
+function loadActiveTrips() {
+    let tripsList = document.getElementById('activeTripsList');
+    if (!tripsList) return;
+    
+    let activeTrips = [];
+    let currentTripKeys = new Set();
+    
+    // Find all active trips in localStorage
+    for (let i = 0; i < localStorage.length; i++) {
+        let key = localStorage.key(i);
+        if (key.startsWith('activeTrip_')) {
+            try {
+                let tripData = JSON.parse(localStorage.getItem(key));
+                // Double-check status is still active
+                if (tripData && tripData.status === 'active') {
+                    activeTrips.push(tripData);
+                    currentTripKeys.add(tripData.driver);
+                }
+            } catch (e) {
+                console.error('Error parsing trip data:', e);
+            }
+        }
+    }
+    
+    // Check if trips have changed (new trips or ended trips)
+    let tripsChanged = false;
+    
+    // Check for new trips
+    for (let trip of activeTrips) {
+        if (!displayedTrips.has(trip.driver)) {
+            tripsChanged = true;
+            break;
+        }
+    }
+    
+    // Check for ended trips
+    for (let driver of displayedTrips) {
+        if (!currentTripKeys.has(driver)) {
+            tripsChanged = true;
+            break;
+        }
+    }
+    
+    // Only update DOM if something changed
+    if (tripsChanged || activeTrips.length === 0) {
+        displayedTrips = currentTripKeys;
+        
+        if (activeTrips.length === 0) {
+            tripsList.innerHTML = '<p style="color:#666; font-style:italic;">No active trips currently.</p>';
+        } else {
+            tripsList.innerHTML = activeTrips.map(trip => `
+                <div id="trip-${trip.driver}" style="background:#f4f7fb; padding:15px; margin:10px 0; border-radius:5px; border-left:3px solid #4CAF50; animation: slideIn 0.3s ease;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="color:#0a3d91; font-size:16px;">🚗 ${trip.driver}</strong>
+                        <span style="background:#4CAF50; color:white; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:bold;">LIVE</span>
+                    </div>
+                    <div style="font-size:14px; color:#333; margin-bottom:5px;">
+                        <strong>Destination:</strong> ${trip.destination}
+                    </div>
+                    <div style="font-size:12px; color:#666; display:flex; gap:15px;">
+                        <span>🕐 Started: ${new Date(trip.startTime).toLocaleTimeString()}</span>
+                        <span>🔄 Updated: ${new Date(trip.lastUpdate).toLocaleTimeString()}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+    } else {
+        // Just update the timestamps for existing trips
+        for (let trip of activeTrips) {
+            let tripElement = document.getElementById(`trip-${trip.driver}`);
+            if (tripElement) {
+                let timeElements = tripElement.querySelectorAll('span');
+                // Update last update time
+                if (timeElements[2]) {
+                    timeElements[2].textContent = `🔄 Updated: ${new Date(trip.lastUpdate).toLocaleTimeString()}`;
+                }
+            }
+        }
+    }
+}
+
+// Add CSS animation for new trips
+let style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+        @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(244, 67, 54, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0); }
+}
+`;
+document.head.appendChild(style);
+
+// Load active trips immediately
+loadActiveTrips();
+
+// Refresh every 3 seconds for more responsive updates
+refreshInterval = setInterval(loadActiveTrips, 3000);
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', function() {
+    if (refreshInterval) {
+        clearInterval(refreshInterval);
+    }
+});
+
+function checkEmergencyAlerts() {
+    let emergencies = JSON.parse(localStorage.getItem('emergencyAlerts') || '[]');
+    let activeEmergencies = emergencies.filter(e => e.status === 'active');
+    
+    let card = document.getElementById('emergencyCard');
+    let info = document.getElementById('emergencyInfo');
+    
+    if (activeEmergencies.length > 0) {
+        card.style.display = 'block';
+        let latest = activeEmergencies[activeEmergencies.length - 1];
+        info.innerHTML = `
+            <p style="margin:5px 0;"><strong>Driver:</strong> ${latest.driver}</p>
+            <p style="margin:5px 0;"><strong>Time:</strong> ${new Date(latest.timestamp).toLocaleTimeString()}</p>
+            <p style="margin:5px 0; color:#f44336; font-weight:bold;">${activeEmergencies.length} active emergency(s)</p>
+        `;
+    } else {
+        card.style.display = 'none';
+    }
+}
+
+// Check immediately and every 3 seconds
+checkEmergencyAlerts();
+setInterval(checkEmergencyAlerts, 3000);
+
+// Listen for storage changes
+window.addEventListener('storage', function(e) {
+    if (e.key === 'emergencyAlerts') {
+        checkEmergencyAlerts();
+    }
+});
+</script>
+</body>
+</html>

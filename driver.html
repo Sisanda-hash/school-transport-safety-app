@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Driver Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #routeModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        #routeModal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+        .modal-content h3 {
+            color: #0a3d91;
+            margin-top: 0;
+        }
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+        }
+        .cancel-btn {
+            background: #ccc !important;
+            color: #333 !important;
+        }
+        #mapContainer {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 999;
+        }
+        #map {
+            width: 100%;
+            height: calc(100% - 110px);
+        }
+        .map-header {
+            background: #0a3d91;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .map-header h3 {
+            margin: 0;
+        }
+        .trip-info {
+            background: #f4f7fb;
+            padding: 10px 15px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            background: #4CAF50;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    Driver Dashboard
+    <button class="logout" onclick="logout()">Logout</button>
+</header>
+
+<nav>
+    <a href="features/vehicle-status.html">Vehicle Status</a>
+    <a href="features/monitoring.html">Route Monitoring</a>
+    <a href="index.html">Home</a>
+</nav>
+
+<div class="container" id="mainContainer">
+
+    <div class="card" style="background:#e8f5e9; border-left:5px solid #4CAF50;">
+        <h3 style="color:#2e7d32; margin-top:0;">✓ Verified Account</h3>
+        <p>Your documents have been approved. You have full access to all features.</p>
+    </div>
+
+    <div class="card">
+        <h3>Trip Status</h3>
+        <button onclick="startRoutePrompt()" id="startBtn">Start Route</button>
+        <button onclick="endRoute()" id="endBtn" style="display:none; background:#f44336;">End Route</button>
+    </div>
+
+    <div class="card" id="activeTripCard" style="display:none; border-left:5px solid #0a3d91;">
+        <h3>Active Trip</h3>
+        <p><strong>Destination:</strong> <span id="tripDestination">-</span></p>
+        <p><strong>Started:</strong> <span id="tripStartTime">-</span></p>
+        <p><strong>Status:</strong> <span style="color:#4CAF50; font-weight:bold;">● Live Tracking</span></p>
+    </div>
+    <div class="card" style="background:#ffebee; border-left:5px solid #f44336;">
+    <h3 style="color:#c62828; margin-top:0;">🚨 Emergency</h3>
+    <p style="color:#666; font-size:14px;">In case of emergency, click the button below to alert admin and parents with your current location.</p>
+    <button onclick="sendEmergencyAlert()" style="background:#f44336; font-size:18px; padding:15px 30px; width:100%;">
+        🚨 SEND EMERGENCY ALERT
+    </button>
+</div>
+
+</div>
+
+<!-- Route Start Modal -->
+<div id="routeModal">
+    <div class="modal-content">
+        <h3>🚗 Start New Route</h3>
+        <p>Enter your destination to begin live tracking.</p>
+        <input type="text" id="destinationInput" placeholder="Enter destination (e.g., Durban Central, KZN)">
+        <div class="modal-buttons">
+            <button onclick="startRoute()" style="flex:2;">Start Navigation</button>
+            <button onclick="closeModal()" class="cancel-btn">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Full Screen Map -->
+<div id="mapContainer">
+    <div class="map-header">
+        <h3>🗺️ Live Route Tracking</h3>
+        <button onclick="endRoute()" style="background:#f44336; padding:8px 20px;">End Trip</button>
+    </div>
+    <div class="trip-info">
+        <div>
+            <strong>Destination:</strong> <span id="mapDestination">-</span>
+        </div>
+        <div class="live-indicator">
+            <div class="live-dot"></div>
+            <span>LIVE</span>
+        </div>
+    </div>
+    <div id="map"></div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+<script>
+    // Check driver access first
+    checkDriverAccess();
+    
+    // Route tracking variables
+    let map = null;
+    let marker = null;
+    let pathLine = null;
+    let watchId = null;
+    let routePath = [];
+    let tripStartTime = null;
+    let destination = '';
+
+    function startRoutePrompt() {
+        document.getElementById('routeModal').classList.add('active');
+        document.getElementById('destinationInput').value = '';
+        document.getElementById('destinationInput').focus();
+    }
+
+    function closeModal() {
+        document.getElementById('routeModal').classList.remove('active');
+    }
+
+    function startRoute() {
+        destination = document.getElementById('destinationInput').value.trim();
+        
+        if (!destination) {
+            alert("Please enter a destination");
+            return;
+        }
+
+        // Check if geolocation is supported
+        if (!navigator.geolocation) {
+            alert("Geolocation is not supported by your browser");
+            return;
+        }
+
+        // Request permission and get initial position
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                // Success - close modal and start route
+                closeModal();
+                launchRouteTracking(position);
+            },
+            function(error) {
+                // Error handling
+                let message = "Cannot start route: ";
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        message += "Please allow location access in your browser settings.";
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        message += "Location information unavailable.";
+                        break;
+                    case error.TIMEOUT:
+                        message += "Request timed out. Please try again.";
+                        break;
+                    default:
+                        message += "Unknown error occurred.";
+                }
+                alert(message);
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+    }
+
+    function launchRouteTracking(initialPosition) {
+        // Show map container
+        document.getElementById('mapContainer').style.display = 'block';
+        document.getElementById('mainContainer').style.display = 'none';
+        document.getElementById('mapDestination').textContent = destination;
+        
+        // Update UI buttons
+        document.getElementById('startBtn').style.display = 'none';
+        document.getElementById('endBtn').style.display = 'inline-block';
+        document.getElementById('activeTripCard').style.display = 'block';
+        document.getElementById('tripDestination').textContent = destination;
+        tripStartTime = new Date();
+        document.getElementById('tripStartTime').textContent = tripStartTime.toLocaleTimeString();
+
+        // Initialize map
+        initMap(initialPosition);
+        
+        // Start continuous tracking
+        startLiveTracking();
+        
+        // Save trip data
+        saveTripData();
+    }
+
+    function initMap(initialPosition) {
+        let lat = initialPosition.coords.latitude;
+        let lng = initialPosition.coords.longitude;
+        
+        // Create map centered on current position
+        map = L.map('map').setView([lat, lng], 16);
+        
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Add destination marker (using a different location for demo)
+        // In production, you would geocode the destination address
+        let destLat = lat + (Math.random() - 0.5) * 0.01;
+        let destLng = lng + (Math.random() - 0.5) * 0.01;
+        
+        L.marker([destLat, destLng]).addTo(map)
+            .bindPopup("Destination: " + destination)
+            .openPopup();
+
+        // Add initial position marker
+        marker = L.marker([lat, lng]).addTo(map)
+            .bindPopup("You are here")
+            .openPopup();
+        
+        // Initialize path
+        routePath = [[lat, lng]];
+        pathLine = L.polyline(routePath, {
+            color: '#0a3d91',
+            weight: 5,
+            opacity: 0.8,
+            lineJoin: 'round'
+        }).addTo(map);
+    }
+
+    function startLiveTracking() {
+        // Start watching position changes
+        watchId = navigator.geolocation.watchPosition(
+            function(position) {
+                updatePosition(position);
+            },
+            function(error) {
+                console.warn('Tracking error:', error);
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0,
+                distanceFilter: 10 // Update every 10 meters
+            }
+        );
+    }
+
+    function updatePosition(position) {
+        let lat = position.coords.latitude;
+        let lng = position.coords.longitude;
+        
+        // Add to path
+        routePath.push([lat, lng]);
+        
+        // Update marker position
+        if (marker) {
+            marker.setLatLng([lat, lng]);
+        }
+        
+        // Center map on current position (optional - can be annoying if user pans map)
+        // map.setView([lat, lng], 16);
+        
+        // Update path line
+        if (pathLine) {
+            pathLine.setLatLngs(routePath);
+        }
+        
+        // Update trip data in localStorage
+        updateTripLocation(lat, lng);
+    }
+
+    function saveTripData() {
+        let currentUser = localStorage.getItem("currentUser");
+        let tripData = {
+            driver: currentUser,
+            destination: destination,
+            startTime: tripStartTime.toISOString(),
+            status: 'active',
+            path: routePath,
+            lastUpdate: new Date().toISOString()
+        };
+        localStorage.setItem('activeTrip_' + currentUser, JSON.stringify(tripData));
+    }
+
+    function updateTripLocation(lat, lng) {
+        let currentUser = localStorage.getItem("currentUser");
+        let tripKey = 'activeTrip_' + currentUser;
+        let tripData = JSON.parse(localStorage.getItem(tripKey));
+        
+        if (tripData && tripData.status === 'active') {
+            tripData.path.push([lat, lng]);
+            tripData.lastUpdate = new Date().toISOString();
+            localStorage.setItem(tripKey, JSON.stringify(tripData));
+        }
+    }
+
+    function endRoute() {
+        // Stop tracking
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+        
+        // Save completed trip
+        let currentUser = localStorage.getItem("currentUser");
+        let tripKey = 'activeTrip_' + currentUser;
+        let tripData = JSON.parse(localStorage.getItem(tripKey));
+        
+        if (tripData) {
+            tripData.status = 'completed';
+            tripData.endTime = new Date().toISOString();
+            tripData.path = routePath;
+            localStorage.setItem('completedTrip_' + currentUser + '_' + Date.now(), JSON.stringify(tripData));
+            localStorage.removeItem(tripKey);
+        }
+        
+        // Reset UI
+        document.getElementById('mapContainer').style.display = 'none';
+        document.getElementById('mainContainer').style.display = 'block';
+        document.getElementById('startBtn').style.display = 'inline-block';
+        document.getElementById('endBtn').style.display = 'none';
+        document.getElementById('activeTripCard').style.display = 'none';
+        
+        // Clear map
+        if (map) {
+            map.remove();
+            map = null;
+        }
+        marker = null;
+        pathLine = null;
+        routePath = [];
+        
+        alert("Route ended successfully. Trip data saved.");
+    }
+
+    // Check for active trip on page load (restore if browser was refreshed)
+    window.addEventListener('load', function() {
+        let currentUser = localStorage.getItem("currentUser");
+        if (!currentUser) return;
+        
+        let activeTrip = localStorage.getItem('activeTrip_' + currentUser);
+        
+        if (activeTrip) {
+            let tripData = JSON.parse(activeTrip);
+            if (tripData.status === 'active') {
+                // Restore trip state
+                destination = tripData.destination;
+                tripStartTime = new Date(tripData.startTime);
+                routePath = tripData.path || [];
+                
+                // Update UI
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('endBtn').style.display = 'inline-block';
+                document.getElementById('activeTripCard').style.display = 'block';
+                document.getElementById('tripDestination').textContent = destination;
+                document.getElementById('tripStartTime').textContent = tripStartTime.toLocaleTimeString();
+                
+                // Show map
+                document.getElementById('mapContainer').style.display = 'block';
+                document.getElementById('mainContainer').style.display = 'none';
+                document.getElementById('mapDestination').textContent = destination;
+                
+                // Restore map
+                restoreMap();
+            }
+        }
+    });
+
+    function restoreMap() {
+        if (routePath.length === 0) return;
+        
+        let lastPos = routePath[routePath.length - 1];
+        
+        map = L.map('map').setView(lastPos, 16);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+        
+        marker = L.marker(lastPos).addTo(map)
+            .bindPopup("You are here")
+            .openPopup();
+        
+        pathLine = L.polyline(routePath, {
+            color: '#0a3d91',
+            weight: 5,
+            opacity: 0.8,
+            lineJoin: 'round'
+        }).addTo(map);
+        
+        // Resume tracking
+        startLiveTracking();
+    }
+    function sendEmergencyAlert() {
+    if (!navigator.geolocation) {
+        alert("Geolocation not supported by your browser");
+        return;
+    }
+    
+    // Get current location
+    navigator.geolocation.getCurrentPosition(
+        function(position) {
+            let lat = position.coords.latitude;
+            let lng = position.coords.longitude;
+            let currentUser = localStorage.getItem("currentUser");
+            let timestamp = new Date().toISOString();
+            
+            // Create emergency alert
+            let alertData = {
+                id: 'emergency_' + Date.now(),
+                driver: currentUser,
+                lat: lat,
+                lng: lng,
+                timestamp: timestamp,
+                status: 'active',
+                type: 'emergency',
+                message: 'EMERGENCY ALERT from ' + currentUser
+            };
+            
+            // Save to localStorage (in production, send to server)
+            let emergencies = JSON.parse(localStorage.getItem('emergencyAlerts') || '[]');
+            emergencies.push(alertData);
+            localStorage.setItem('emergencyAlerts', JSON.stringify(emergencies));
+            
+            // Also save as individual alert for easy access
+            localStorage.setItem('latestEmergency_' + currentUser, JSON.stringify(alertData));
+            
+            // Show confirmation with location
+            alert(`🚨 EMERGENCY ALERT SENT!\n\nYour location has been shared:\nLatitude: ${lat.toFixed(6)}\nLongitude: ${lng.toFixed(6)}\n\nAdmin and parents have been notified.`);
+            
+            // Trigger storage event for other tabs
+            window.dispatchEvent(new StorageEvent('storage', {
+                key: 'emergencyAlerts',
+                newValue: JSON.stringify(emergencies)
+            }));
+        },
+        function(error) {
+            alert("Error getting location. Please ensure location services are enabled.");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
+}
+</script>
+
+</body>
+</html>
